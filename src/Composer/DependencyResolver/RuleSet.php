@@ -49,6 +49,9 @@ class RuleSet implements \IteratorAggregate, \Countable
     /** @var array<int|string, Rule|Rule[]> */
     protected $rulesByHash = [];
 
+    /** @var array<string, list<Rule>> */
+    protected $packageRequireRulesByTarget = [];
+
     public function __construct()
     {
         foreach ($this->getTypes() as $type) {
@@ -93,6 +96,10 @@ class RuleSet implements \IteratorAggregate, \Countable
 
         $this->nextRuleId++;
 
+        if ($type === self::TYPE_PACKAGE && $rule->getReason() === Rule::RULE_PACKAGE_REQUIRES) {
+            $this->packageRequireRulesByTarget[$rule->getReasonData()->getTarget()][] = $rule;
+        }
+
         if (!isset($this->rulesByHash[$hash])) {
             $this->rulesByHash[$hash] = $rule;
         } elseif (\is_array($this->rulesByHash[$hash])) {
@@ -111,6 +118,14 @@ class RuleSet implements \IteratorAggregate, \Countable
     public function ruleById(int $id): Rule
     {
         return $this->ruleById[$id];
+    }
+
+    /**
+     * @return list<Rule> the package rules requiring the given package name
+     */
+    public function getPackageRequireRules(string $target): array
+    {
+        return $this->packageRequireRulesByTarget[$target] ?? [];
     }
 
     /** @return array<self::TYPE_*, Rule[]> */
